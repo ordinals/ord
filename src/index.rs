@@ -938,7 +938,7 @@ impl Index {
       result.push((Sat(sat.value()), Entry::load(*satpoint.value())));
     }
 
-    let block_hash = rtx.block_hash(None)?
+    let block_hash = rtx.block_hash(None)?;
 
     Ok((block_hash, result))
   }

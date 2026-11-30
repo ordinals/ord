@@ -22,7 +22,7 @@ members = [".", "crates/*"]
 [workspace.package]
 authors = ["The Ord Maintainers"]
 edition = "2024"
-homepage = "https://github.com/ordinals/ord"
+homepage = "https://ordinals.com"
 license = "CC0-1.0"
 repository = "https://github.com/ordinals/ord"
 rust-version = "1.95.0"
