@@ -927,19 +927,20 @@ impl Index {
     Ok(blocks)
   }
 
-  pub fn rare_sat_satpoints(&self) -> Result<Vec<(Sat, SatPoint)>> {
-    let rtx = self.database.begin_read()?;
+  pub fn rare_sat_satpoints(&self) -> Result<(Option<BlockHash>, Vec<(Sat, SatPoint)>)> {
+    let rtx = self.begin_read()?;
 
-    let sat_to_satpoint = rtx.open_table(SAT_TO_SATPOINT)?;
+    let sat_to_satpoint = rtx.0.open_table(SAT_TO_SATPOINT)?;
 
     let mut result = Vec::with_capacity(sat_to_satpoint.len()?.try_into().unwrap());
-
     for range in sat_to_satpoint.range(0..)? {
       let (sat, satpoint) = range?;
       result.push((Sat(sat.value()), Entry::load(*satpoint.value())));
     }
 
-    Ok(result)
+    let block_hash = rtx.block_hash(None)?;
+
+    Ok((block_hash, result))
   }
 
   pub fn rare_sat_satpoint(&self, sat: Sat) -> Result<Option<SatPoint>> {
