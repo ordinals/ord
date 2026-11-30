@@ -15,6 +15,7 @@ use {
   },
   axum::{
     Router,
+    body::Bytes,
     extract::{DefaultBodyLimit, Extension, Json, Path, Query},
     http::{self, HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header},
     middleware,
@@ -71,6 +72,9 @@ pub(crate) enum OutputType {
   Inscribed,
   Runic,
 }
+
+#[derive(Default)]
+struct RareTxtCache(Mutex<Option<(Option<BlockHash>, Bytes)>>);
 
 #[derive(Deserialize)]
 struct Search {
@@ -354,6 +358,7 @@ impl Server {
         .layer(Extension(index))
         .layer(Extension(server_config.clone()))
         .layer(Extension(settings.clone()))
+        .layer(Extension(Arc::new(RareTxtCache::default())))
         .layer(SetResponseHeaderLayer::if_not_present(
           header::CONTENT_SECURITY_POLICY,
           HeaderValue::from_static("default-src 'self'"),
@@ -1009,8 +1014,34 @@ impl Server {
     })
   }
 
-  async fn rare_txt(Extension(index): Extension<Arc<Index>>) -> ServerResult<RareTxt> {
-    task::block_in_place(|| Ok(RareTxt(index.rare_sat_satpoints()?)))
+  async fn rare_txt(
+    Extension(index): Extension<Arc<Index>>,
+    Extension(cache): Extension<Arc<RareTxtCache>>,
+  ) -> ServerResult {
+    task::block_in_place(|| {
+      let mut cache = cache.0.lock().unwrap();
+
+      let body = if let Some((hash, body)) = cache.as_ref()
+        && *hash == index.block_hash(None)?
+      {
+        body.clone()
+      } else {
+        let (hash, satpoints) = index.rare_sat_satpoints()?;
+
+        let body = Bytes::from(
+          RareTxt(satpoints)
+            .to_string()
+            .into_boxed_str()
+            .into_boxed_bytes(),
+        );
+
+        *cache = Some((hash, body.clone()));
+
+        body
+      };
+
+      Ok(([(header::CONTENT_TYPE, "text/plain;charset=utf-8")], body).into_response())
+    })
   }
 
   async fn rune(
@@ -4553,12 +4584,33 @@ mod tests {
 
   #[test]
   fn rare_with_sat_index() {
-    TestServer::builder().index_sats().build().assert_response(
+    let server = TestServer::builder().index_sats().build();
+
+    let genesis = "0\t4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b:0:0";
+
+    for _ in 0..2 {
+      server.assert_response(
+        "/rare.txt",
+        StatusCode::OK,
+        &format!("sat\tsatpoint\n{genesis}\n"),
+      );
+    }
+
+    let txid = server.mine_blocks(1)[0].txdata[0].compute_txid();
+
+    server.assert_response(
       "/rare.txt",
       StatusCode::OK,
-      "sat\tsatpoint
-0\t4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b:0:0
-",
+      &format!("sat\tsatpoint\n{genesis}\n5000000000\t{txid}:0:0\n"),
+    );
+
+    assert_eq!(
+      server
+        .get("/rare.txt")
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .unwrap(),
+      "text/plain;charset=utf-8",
     );
   }
 
