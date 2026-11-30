@@ -33,6 +33,8 @@ jobs:
       run: cargo install mdbook@0.4.52
 
     - name: Install `mdbook-i18n-helpers`
+      env:
+        CFLAGS: -std=gnu17
       run: cargo install mdbook-i18n-helpers@0.3.6
 
     - name: Install `mdbook-linkcheck`
