@@ -439,7 +439,7 @@ impl RuneUpdater<'_, '_, '_> {
           .is_p2tr();
 
         if !taproot {
-          continue;
+          break;
         }
 
         let commit_tx_height = self
@@ -458,6 +458,8 @@ impl RuneUpdater<'_, '_, '_> {
         if confirmations >= u32::from(Runestone::COMMIT_CONFIRMATIONS) {
           return Ok(true);
         }
+
+        break;
       }
     }
 

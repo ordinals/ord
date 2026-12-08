@@ -6064,6 +6064,122 @@ mod tests {
   }
 
   #[test]
+  fn repeated_commitments_fetch_immature_commit_transaction_once() {
+    let context = Context::builder().arg("--index-runes").build();
+
+    let block_count = context.index.block_count().unwrap().into_usize();
+
+    context.mine_blocks(1);
+
+    context.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(block_count, 0, 0, Witness::new())],
+      p2tr: true,
+      ..default()
+    });
+
+    context.mine_blocks((Runestone::COMMIT_CONFIRMATIONS - 2).into());
+
+    let mut witness = Witness::new();
+
+    let runestone = Runestone {
+      etching: Some(Etching {
+        rune: Some(Rune(RUNE)),
+        terms: Some(Terms {
+          amount: Some(1000),
+          ..default()
+        }),
+        ..default()
+      }),
+      ..default()
+    };
+
+    let commitment = Rune(RUNE).commitment();
+
+    let mut builder = script::Builder::new();
+
+    for _ in 0..10 {
+      builder = builder.push_slice::<&PushBytes>(commitment.as_slice().try_into().unwrap());
+    }
+
+    witness.push(builder.into_script());
+
+    witness.push([]);
+
+    context.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(block_count + 1, 1, 0, witness)],
+      op_return: Some(runestone.encipher()),
+      outputs: 1,
+      ..default()
+    });
+
+    let calls = context.core.state().get_raw_transaction_calls;
+
+    context.mine_blocks(1);
+
+    assert_eq!(context.core.state().get_raw_transaction_calls, calls + 1);
+
+    context.assert_runes([], []);
+  }
+
+  #[test]
+  fn repeated_commitments_fetch_non_taproot_commit_transaction_once() {
+    let context = Context::builder().arg("--index-runes").build();
+
+    let block_count = context.index.block_count().unwrap().into_usize();
+
+    context.mine_blocks(1);
+
+    context.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(block_count, 0, 0, Witness::new())],
+      p2tr: false,
+      ..default()
+    });
+
+    context.mine_blocks(Runestone::COMMIT_CONFIRMATIONS.into());
+
+    let mut witness = Witness::new();
+
+    let runestone = Runestone {
+      etching: Some(Etching {
+        rune: Some(Rune(RUNE)),
+        terms: Some(Terms {
+          amount: Some(1000),
+          ..default()
+        }),
+        ..default()
+      }),
+      ..default()
+    };
+
+    let commitment = Rune(RUNE).commitment();
+
+    let mut builder = script::Builder::new();
+
+    for _ in 0..10 {
+      builder = builder.push_slice::<&PushBytes>(commitment.as_slice().try_into().unwrap());
+    }
+
+    witness.push(builder.into_script());
+
+    witness.push([]);
+
+    context.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(block_count + 1, 1, 0, witness)],
+      op_return: Some(runestone.encipher()),
+      outputs: 1,
+      ..default()
+    });
+
+    let calls = context.core.state().get_raw_transaction_calls;
+
+    context.mine_blocks(1);
+
+    assert_eq!(context.core.state().get_raw_transaction_calls, calls + 1);
+
+    context.assert_runes([], []);
+  }
+
+  #[test]
   fn edict_with_amount_zero_and_no_destinations_is_ignored() {
     let context = Context::builder().arg("--index-runes").build();
 
