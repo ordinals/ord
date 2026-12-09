@@ -109,6 +109,7 @@ publish revision='master':
   git clone --depth 1 git@github.com:ordinals/ord.git tmp/release
   cd tmp/release
   git checkout {{revision}}
+  cargo publish --dry-run
   version=`sed -En 's/version[[:space:]]*=[[:space:]]*"([^"]+)"/\1/p' Cargo.toml | head -1`
   git tag -a $version -m "Release $version"
   git push git@github.com:ordinals/ord.git $version
