@@ -698,7 +698,9 @@ impl Api for Server {
   ) -> Result<Value, jsonrpc_core::Error> {
     assert_eq!(blockhash, None, "Blockhash param is unsupported");
 
-    let state = self.state();
+    let mut state = self.state();
+
+    state.get_raw_transaction_calls += 1;
 
     let current_height: u32 = (state.hashes.len() - 1).try_into().unwrap();
 
