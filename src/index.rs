@@ -3002,6 +3002,102 @@ mod tests {
   }
 
   #[test]
+  fn zero_value_op_return_outputs_are_not_indexed() {
+    for context in Context::configurations() {
+      context.mine_blocks(1);
+
+      let txid = context.core.broadcast_tx(TransactionTemplate {
+        inputs: &[(1, 0, 0, Default::default())],
+        op_return: Some(
+          script::Builder::new()
+            .push_opcode(opcodes::all::OP_RETURN)
+            .into_script(),
+        ),
+        ..default()
+      });
+
+      context.mine_blocks(1);
+
+      assert!(
+        context
+          .index
+          .contains_output(&OutPoint::new(txid, 0))
+          .unwrap()
+      );
+
+      assert!(
+        !context
+          .index
+          .contains_output(&OutPoint::new(txid, 1))
+          .unwrap()
+      );
+    }
+  }
+
+  #[test]
+  fn op_return_outputs_with_value_are_indexed() {
+    let context = Context::builder().arg("--index-sats").build();
+
+    context.mine_blocks(1);
+
+    let txid = context.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(1, 0, 0, Default::default())],
+      output_values: &[50 * COIN_VALUE - 1],
+      op_return: Some(
+        script::Builder::new()
+          .push_opcode(opcodes::all::OP_RETURN)
+          .into_script(),
+      ),
+      op_return_value: Some(1),
+      ..default()
+    });
+
+    context.mine_blocks(1);
+
+    assert_eq!(
+      context.index.list(OutPoint::new(txid, 1)).unwrap().unwrap(),
+      &[(100 * COIN_VALUE - 1, 100 * COIN_VALUE)],
+    );
+  }
+
+  #[test]
+  fn zero_value_spendable_outputs_are_indexed() {
+    for context in Context::configurations() {
+      context.mine_blocks(1);
+
+      let txid = context.core.broadcast_tx(TransactionTemplate {
+        inputs: &[(1, 0, 0, Default::default())],
+        outputs: 2,
+        output_values: &[0, 50 * COIN_VALUE],
+        ..default()
+      });
+
+      context.mine_blocks(1);
+
+      assert!(
+        context
+          .index
+          .contains_output(&OutPoint::new(txid, 0))
+          .unwrap()
+      );
+
+      context.core.broadcast_tx(TransactionTemplate {
+        inputs: &[(2, 1, 0, Default::default())],
+        ..default()
+      });
+
+      context.mine_blocks(1);
+
+      assert!(
+        !context
+          .index
+          .contains_output(&OutPoint::new(txid, 0))
+          .unwrap()
+      );
+    }
+  }
+
+  #[test]
   fn find_first_sat() {
     let context = Context::builder().arg("--index-sats").build();
     assert_eq!(

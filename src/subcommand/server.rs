@@ -7667,6 +7667,31 @@ next
   }
 
   #[test]
+  fn utxo_recursive_endpoint_zero_value_op_return_not_found() {
+    let server = TestServer::builder().chain(Chain::Regtest).build();
+
+    server.mine_blocks(1);
+
+    let txid = server.core.broadcast_tx(TransactionTemplate {
+      inputs: &[(1, 0, 0, Default::default())],
+      op_return: Some(
+        script::Builder::new()
+          .push_opcode(opcodes::all::OP_RETURN)
+          .into_script(),
+      ),
+      ..default()
+    });
+
+    server.mine_blocks(1);
+
+    server.assert_response(
+      format!("/r/utxo/{txid}:1"),
+      StatusCode::NOT_FOUND,
+      &format!("output {txid}:1 not found"),
+    );
+  }
+
+  #[test]
   fn sat_recursive_endpoints() {
     let server = TestServer::builder()
       .chain(Chain::Regtest)

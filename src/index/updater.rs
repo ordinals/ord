@@ -656,7 +656,13 @@ impl Updater<'_> {
         )?;
       }
 
-      for (vout, output_utxo_entry) in output_utxo_entries.into_iter().enumerate() {
+      for (vout, (txout, output_utxo_entry)) in
+        tx.output.iter().zip(output_utxo_entries).enumerate()
+      {
+        if txout.value == Amount::ZERO && txout.script_pubkey.is_op_return() {
+          continue;
+        }
+
         let vout = u32::try_from(vout).unwrap();
         utxo_cache.insert(OutPoint { txid: *txid, vout }, output_utxo_entry);
       }

@@ -1018,7 +1018,8 @@ curl -s http://0.0.0.0:80/r/tx/60bcf821240064a9c55225c4f01711b0ebbcab39aa3fafeef
 
 ### Description
 
-Get assets held by an unspent transaction output.
+Get assets held by an unspent transaction output. Zero-valued `OP_RETURN`
+outputs are not indexed and return a 404.
 
 ### Examples
 
