@@ -1047,7 +1047,7 @@
     <code><b>/r/utxo/&lt;OUTPOINT&gt;</b></code>
   </summary>
 <h3 id="description-23"><a class="header" href="#description-23">Description</a></h3>
-<p>Get assets held by an unspent transaction output.</p>
+<p>Get assets held by an unspent transaction output. Zero-valued <code>OP_RETURN</code> outputs are not indexed and return a 404.</p>
 <h3 id="例-21"><a class="header" href="#例-21">例</a></h3>
 <p>Unspent transaction output with server without any indices:</p>
 <pre><code class="language-bash">curl -s \
