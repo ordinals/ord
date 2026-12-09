@@ -56,7 +56,7 @@ use {
     transaction::Version,
   },
   bitcoincore_rpc::{Client, RpcApi},
-  boilerplate::{Format, Trusted},
+  boilerplate::{Escape, Trusted},
   chrono::{DateTime, TimeZone, Utc},
   ciborium::Value,
   clap::{ArgGroup, Parser},

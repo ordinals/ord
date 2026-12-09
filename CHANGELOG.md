@@ -1,6 +1,17 @@
 Changelog
 =========
 
+[0.29.2](https://github.com/ordinals/ord/releases/tag/0.29.2) - 2026-12-08
+--------------------------------------------------------------------------
+
+### Misc
+- Remove signet.ordinals.net from justfile ([#4585](https://github.com/ordinals/ord/pull/4585) by [casey](https://github.com/casey))
+- Harden ord deployment ([#4584](https://github.com/ordinals/ord/pull/4584) by [casey](https://github.com/casey))
+- Fetch rune commit transaction once per input ([#4583](https://github.com/ordinals/ord/pull/4583) by [casey](https://github.com/casey))
+- Cache `rare.txt` ([#4582](https://github.com/ordinals/ord/pull/4582) by [casey](https://github.com/casey))
+- Document server denial-of-service vectors in the book ([#4581](https://github.com/ordinals/ord/pull/4581) by [casey](https://github.com/casey))
+- Improve shutdown behavior ([#4578](https://github.com/ordinals/ord/pull/4578) by [casey](https://github.com/casey))
+
 [0.29.1](https://github.com/ordinals/ord/releases/tag/0.29.1) - 2026-10-19
 --------------------------------------------------------------------------
 

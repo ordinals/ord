@@ -566,7 +566,7 @@ impl Server {
 
   fn acceptor(&self, settings: &Settings) -> Result<AxumAcceptor> {
     static RUSTLS_PROVIDER_INSTALLED: LazyLock<bool> = LazyLock::new(|| {
-      rustls::crypto::ring::default_provider()
+      rustls::crypto::aws_lc_rs::default_provider()
         .install_default()
         .is_ok()
     });
@@ -681,9 +681,13 @@ impl Server {
       let path = urlencoding::decode(uri.path().trim_matches('/'))
         .map_err(|err| ServerError::BadRequest(err.to_string()))?;
 
+      if re::SPACED_RUNE.is_match(&path) {
+        return Ok(Redirect::to(&format!("/rune/{}", urlencoding::encode(&path))).into_response());
+      }
+
       let prefix = if re::INSCRIPTION_ID.is_match(&path) || re::INSCRIPTION_NUMBER.is_match(&path) {
         "inscription"
-      } else if re::RUNE_ID.is_match(&path) || re::SPACED_RUNE.is_match(&path) {
+      } else if re::RUNE_ID.is_match(&path) {
         "rune"
       } else if re::OUTPOINT.is_match(&path) {
         "output"
@@ -1495,7 +1499,10 @@ impl Server {
       } else if let Some(captures) = re::ORDINALS_SATSCARD_URL.captures(query) {
         Ok(Redirect::to(&format!("/satscard?{}", &captures["query"])))
       } else if re::SPACED_RUNE.is_match(query) {
-        Ok(Redirect::to(&format!("/rune/{query}")))
+        Ok(Redirect::to(&format!(
+          "/rune/{}",
+          urlencoding::encode(query)
+        )))
       } else if re::RUNE_ID.is_match(query) {
         let id = query
           .parse::<RuneId>()
@@ -1509,7 +1516,10 @@ impl Server {
       } else if re::SATPOINT.is_match(query) {
         Ok(Redirect::to(&format!("/satpoint/{query}")))
       } else {
-        Ok(Redirect::to(&format!("/sat/{query}")))
+        Ok(Redirect::to(&format!(
+          "/sat/{}",
+          urlencoding::encode(query)
+        )))
       }
     })
   }
@@ -2998,7 +3008,7 @@ mod tests {
 
   #[test]
   fn search_by_query_returns_spaced_rune() {
-    TestServer::new().assert_redirect("/search?query=AB•CD", "/rune/AB•CD");
+    TestServer::new().assert_redirect("/search?query=AB•CD", "/rune/AB%E2%80%A2CD");
   }
 
   #[test]
@@ -3041,6 +3051,19 @@ mod tests {
   }
 
   #[test]
+  fn search_by_path_returns_sat_by_degree() {
+    TestServer::new().assert_redirect(
+      "/search/0°0′0″0‴",
+      "/sat/0%C2%B00%E2%80%B20%E2%80%B30%E2%80%B4",
+    );
+  }
+
+  #[test]
+  fn search_by_path_returns_sat_by_percentile() {
+    TestServer::new().assert_redirect("/search/50%25", "/sat/50%25");
+  }
+
+  #[test]
   fn search_for_blockhash_returns_block() {
     TestServer::new().assert_redirect(
       "/search/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
@@ -3079,7 +3102,7 @@ mod tests {
 
   #[test]
   fn search_by_path_returns_spaced_rune() {
-    TestServer::new().assert_redirect("/search/AB•CD", "/rune/AB•CD");
+    TestServer::new().assert_redirect("/search/AB•CD", "/rune/AB%E2%80%A2CD");
   }
 
   #[test]
@@ -3211,7 +3234,7 @@ mod tests {
     server.assert_redirect("/-1", "/inscription/-1");
     server.assert_redirect("/FOO", "/rune/FOO");
     server.assert_redirect("/FO.O", "/rune/FO.O");
-    server.assert_redirect("/FO•O", "/rune/FO•O");
+    server.assert_redirect("/FO•O", "/rune/FO%E2%80%A2O");
     server.assert_redirect("/0:0", "/rune/0:0");
     server.assert_redirect(
       "/4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b:0",
