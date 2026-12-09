@@ -25,9 +25,17 @@ apt-get install --yes \
   locales-all \
   pkg-config \
   ufw \
+  unattended-upgrades \
   vim
 
 apt-get remove --yes --auto-remove
+
+cp deploy/20auto-upgrades /etc/apt/apt.conf.d
+
+if [[ -e /var/run/reboot-required ]]; then
+  echo 'error: reboot required' >&2
+  exit 1
+fi
 
 ufw default allow outgoing
 ufw default deny incoming
@@ -85,8 +93,9 @@ fi
 
 cp $OVERRIDE /etc/systemd/system/bitcoind.service.d/override.conf
 
-sed -i -E 's/#?PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config
+cp deploy/00-authentication.conf /etc/ssh/sshd_config.d
 sshd -t
+sshd -T | grep --line-regexp 'passwordauthentication no'
 systemctl restart sshd
 
 ufw --force enable
@@ -108,16 +117,19 @@ fi
 
 rm -f /var/lib/bitcoind/settings.json
 
-if [[ ! -e ~/.cargo/env ]]; then
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-fi
+id --user build || useradd --create-home build
 
-source ~/.cargo/env
+rsync \
+  --archive \
+  --chown build:build \
+  --delete \
+  --exclude /target \
+  . \
+  /home/build/ord
 
-rustup update stable
+runuser --login build --command 'cd ord && ./deploy/build'
 
-cargo build --release
-install --backup target/release/ord /usr/local/bin/ord
+install --backup /home/build/ord/target/release/ord /usr/local/bin/ord
 
 id --user bitcoin || useradd --system bitcoin
 id --user ord || useradd --system ord
