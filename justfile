@@ -46,22 +46,15 @@ deploy-mainnet-bravo branch='master' remote='ordinals/ord': \
 deploy-mainnet-charlie branch='master' remote='ordinals/ord': \
   (deploy branch remote 'main' 'charlie.ordinals.net')
 
-deploy-signet branch='master' remote='ordinals/ord': \
-  (deploy branch remote 'signet' 'signet.ordinals.net')
-
 deploy-all: \
-  deploy-signet \
   deploy-mainnet-alpha \
   deploy-mainnet-bravo \
   deploy-mainnet-charlie
 
-delete-indices: \
-  (delete-index "signet.ordinals.net") \
-
 delete-index domain:
   ssh root@{{domain}} 'systemctl stop ord && rm -f /var/lib/ord/*/index.redb'
 
-servers := 'alpha bravo charlie signet'
+servers := 'alpha bravo charlie'
 
 initialize-server-keys:
   #!/usr/bin/env bash
