@@ -34,8 +34,7 @@ impl Batch {
 
     ensure! {
       missing.is_empty(),
-      "inscriptions referenced in batchfile do not exist: {}",
-      missing.into_iter().map(|id| id.to_string()).collect::<Vec<String>>().join(", "),
+      "inscriptions referenced in batchfile do not exist: {}", List(&missing),
     }
 
     let parent_info = wallet.get_parent_info(&batchfile.parents)?;

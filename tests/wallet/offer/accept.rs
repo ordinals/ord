@@ -104,6 +104,81 @@ fn accepted_offer_works() {
   );
 }
 
+#[test]
+fn accepted_offer_for_reinscribed_sat_works() {
+  let core = mockcore::spawn();
+
+  let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
+
+  create_wallet(&core, &ord);
+
+  let (inscription, txid) = inscribe_with_options(&core, &ord, None, 0);
+
+  let reinscribe = CommandBuilder::new(format!(
+    "wallet inscribe --fee-rate 0 --file bar.txt --reinscribe --satpoint {txid}:0:0"
+  ))
+  .write("bar.txt", "BAR")
+  .core(&core)
+  .ord(&ord)
+  .run_and_deserialize_output::<Batch>();
+
+  core.mine_blocks(1);
+
+  let reinscription = reinscribe.inscriptions[0].id;
+
+  let inscription_address = Address::from_script(
+    &core.tx_by_id(reinscribe.reveal).output[0].script_pubkey,
+    Network::Bitcoin,
+  )
+  .unwrap();
+
+  core
+    .state()
+    .remove_wallet_address(inscription_address.clone());
+
+  let create = CommandBuilder::new(format!(
+    "wallet offer create --inscription {inscription} --amount 1btc --fee-rate 0"
+  ))
+  .core(&core)
+  .ord(&ord)
+  .run_and_deserialize_output::<Create>();
+
+  let mut buyer_addresses = core.state().clear_wallet_addresses();
+  buyer_addresses.remove(&inscription_address);
+
+  core.state().add_wallet_address(inscription_address.clone());
+
+  CommandBuilder::new(format!(
+    "wallet offer accept --inscription {inscription} --inscription {reinscription} --amount 1btc \
+     --psbt {}",
+    create.psbt
+  ))
+  .core(&core)
+  .ord(&ord)
+  .run_and_deserialize_output::<Accept>();
+
+  core.mine_blocks(1);
+
+  core.state().remove_wallet_address(inscription_address);
+
+  for address in buyer_addresses {
+    core.state().add_wallet_address(address);
+  }
+
+  let inscriptions = CommandBuilder::new("wallet inscriptions")
+    .core(&core)
+    .ord(&ord)
+    .run_and_deserialize_output::<Inscriptions>();
+
+  assert_eq!(
+    inscriptions
+      .iter()
+      .map(|output| output.inscription)
+      .collect::<Vec<InscriptionId>>(),
+    [inscription, reinscription],
+  );
+}
+
 #[track_caller]
 fn error_case(core: &mockcore::Handle, ord: &TestServer, tx: Transaction, message: &str) {
   let psbt = Psbt::from_unsigned_tx(tx).unwrap();
@@ -243,6 +318,38 @@ fn error_on_psbt_deserialize() {
 }
 
 #[test]
+fn inscriptions_may_not_be_passed_more_than_once() {
+  let core = mockcore::spawn();
+
+  let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
+
+  create_wallet(&core, &ord);
+
+  let inscription = "6fb976ab49dcec017f1e201e84395983204ae1a7c2abf7ced0a85d692e442799i0";
+
+  CommandBuilder::new([
+    "wallet",
+    "offer",
+    "accept",
+    "--inscription",
+    inscription,
+    "--inscription",
+    inscription,
+    "--amount",
+    "1btc",
+    "--psbt",
+    "",
+  ])
+  .core(&core)
+  .ord(&ord)
+  .expected_exit_code(1)
+  .expected_stderr(format!(
+    "error: inscription {inscription} passed more than once\n"
+  ))
+  .run_and_extract_stdout();
+}
+
+#[test]
 fn outgoing_may_not_contain_no_inscriptions() {
   let core = mockcore::spawn();
 
@@ -355,7 +462,7 @@ fn unexpected_balance_change() {
 }
 
 #[test]
-fn outgoing_may_not_contain_more_than_one_inscription() {
+fn outgoing_may_not_contain_unexpected_inscriptions() {
   let core = mockcore::spawn();
 
   let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
@@ -398,12 +505,83 @@ inscriptions:
     }],
   };
 
-  error_case(
-    &core,
-    &ord,
-    tx,
-    &format!("error: outgoing input {outpoint} contains 2 inscriptions\n"),
-  );
+  let psbt = Psbt::from_unsigned_tx(tx).unwrap();
+
+  let base64 = base64_encode(&psbt.serialize());
+
+  CommandBuilder::new([
+    "wallet",
+    "offer",
+    "accept",
+    "--inscription",
+    &batch.inscriptions[0].id.to_string(),
+    "--amount",
+    "1btc",
+    "--psbt",
+    &base64,
+  ])
+  .core(&core)
+  .ord(&ord)
+  .expected_exit_code(1)
+  .expected_stderr(format!(
+    "error: unexpected outgoing inscription {}\n",
+    batch.inscriptions[1].id,
+  ))
+  .run_and_extract_stdout();
+}
+
+#[test]
+fn outgoing_must_contain_expected_inscriptions() {
+  let core = mockcore::spawn();
+
+  let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
+
+  create_wallet(&core, &ord);
+
+  core.mine_blocks(1);
+
+  let (inscription, txid) = inscribe_with_options(&core, &ord, None, 0);
+
+  let outpoint = OutPoint { txid, vout: 0 };
+
+  let missing = "6fb976ab49dcec017f1e201e84395983204ae1a7c2abf7ced0a85d692e442799i0";
+
+  let tx = Transaction {
+    version: Version(2),
+    lock_time: LockTime::ZERO,
+    input: vec![TxIn {
+      previous_output: outpoint,
+      script_sig: ScriptBuf::new(),
+      sequence: Sequence::ENABLE_RBF_NO_LOCKTIME,
+      witness: Witness::new(),
+    }],
+    output: Vec::new(),
+  };
+
+  let psbt = Psbt::from_unsigned_tx(tx).unwrap();
+
+  let base64 = base64_encode(&psbt.serialize());
+
+  CommandBuilder::new([
+    "wallet",
+    "offer",
+    "accept",
+    "--inscription",
+    &inscription.to_string(),
+    "--inscription",
+    missing,
+    "--amount",
+    "1btc",
+    "--psbt",
+    &base64,
+  ])
+  .core(&core)
+  .ord(&ord)
+  .expected_exit_code(1)
+  .expected_stderr(format!(
+    "error: outgoing input {outpoint} does not contain inscription {missing}\n",
+  ))
+  .run_and_extract_stdout();
 }
 
 #[test]
