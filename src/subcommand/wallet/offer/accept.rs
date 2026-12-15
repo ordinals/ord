@@ -17,14 +17,28 @@ pub(crate) struct Accept {
   amount: Amount,
   #[arg(long, help = "Don't sign or broadcast transaction")]
   dry_run: bool,
-  #[arg(long, help = "Assert offer is for <INSCRIPTION>")]
-  inscription: InscriptionId,
+  #[arg(
+    help = "Assert offer is for <INSCRIPTION>. May be passed more than once to accept offers for \
+            multiple inscriptions.",
+    long,
+    required = true
+  )]
+  inscription: Vec<InscriptionId>,
   #[arg(long, help = "Accept <PSBT> offer")]
   psbt: String,
 }
 
 impl Accept {
   pub(crate) fn run(&self, wallet: Wallet) -> SubcommandResult {
+    let mut expected = BTreeSet::new();
+
+    for inscription in &self.inscription {
+      ensure! {
+        expected.insert(*inscription),
+        "inscription {inscription} passed more than once",
+      }
+    }
+
     let psbt = base64_decode(&self.psbt).context("failed to base64 decode PSBT")?;
 
     let psbt = Psbt::deserialize(&psbt).context("failed to deserialize PSBT")?;
@@ -69,18 +83,33 @@ impl Accept {
       }
     };
 
+    let inscriptions = inscriptions
+      .into_iter()
+      .collect::<BTreeSet<InscriptionId>>();
+
     ensure! {
-      inscriptions.len() <= 1,
-      "outgoing input {} contains {} inscriptions", outgoing, inscriptions.len(),
+      !inscriptions.is_empty(),
+      "outgoing input contains no inscriptions",
     }
 
-    let Some(inscription) = inscriptions.into_iter().next() else {
-      bail!("outgoing input contains no inscriptions");
-    };
+    let unexpected = inscriptions
+      .difference(&expected)
+      .copied()
+      .collect::<BTreeSet<InscriptionId>>();
 
     ensure! {
-      inscription == self.inscription,
-      "unexpected outgoing inscription {inscription}",
+      unexpected.is_empty(),
+      "unexpected outgoing inscription {}", List(&unexpected),
+    }
+
+    let missing = expected
+      .difference(&inscriptions)
+      .copied()
+      .collect::<BTreeSet<InscriptionId>>();
+
+    ensure! {
+      missing.is_empty(),
+      "outgoing input {outgoing} does not contain inscription {}", List(&missing),
     }
 
     let balance_change = wallet.simulate_transaction(&psbt.unsigned_tx)?;

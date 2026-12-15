@@ -91,11 +91,7 @@ impl Display for Error {
       } => write!(
         f,
         "cannot send {outgoing_satpoint} without also sending inscription {} at {inscribed_satpoint}",
-        inscription_ids
-          .iter()
-          .map(ToString::to_string)
-          .collect::<Vec<String>>()
-          .join(", "),
+        List(inscription_ids),
       ),
       Error::ValueOverflow => write!(f, "arithmetic overflow calculating value"),
       Error::DuplicateAddress(address) => write!(f, "duplicate input address: {address}"),
