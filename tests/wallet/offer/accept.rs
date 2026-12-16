@@ -143,6 +143,16 @@ fn accepted_offer_for_reinscribed_sat_works() {
   .ord(&ord)
   .run_and_deserialize_output::<Create>();
 
+  // Both inscriptions sit on one seller input, so exactly that outpoint needs a weight.
+  assert_eq!(
+    core.fund_raw_transaction_input_weights(),
+    vec![mockcore::InputWeight {
+      txid: reinscribe.reveal,
+      vout: 0,
+      weight: 273,
+    }],
+  );
+
   let mut buyer_addresses = core.state().clear_wallet_addresses();
   buyer_addresses.remove(&inscription_address);
 
