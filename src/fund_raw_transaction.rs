@@ -37,13 +37,6 @@ enum EstimateMode {
   Conservative,
 }
 
-#[derive(Serialize, Clone, PartialEq, Eq, Debug)]
-pub(crate) struct InputWeight {
-  pub(crate) txid: Txid,
-  pub(crate) vout: u32,
-  pub(crate) weight: u32,
-}
-
 #[derive(Serialize, Clone, PartialEq, Eq, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 struct FundRawTransactionOptions {

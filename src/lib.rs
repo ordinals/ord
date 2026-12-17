@@ -21,6 +21,7 @@ use {
     deserialize_from_str::DeserializeFromStr,
     fund_raw_transaction::fund_raw_transaction,
     index::BitcoinCoreRpcResultExt,
+    input_weight::InputWeight,
     inscriptions::{
       inscription_id,
       media::{self, ImageRendering, Media},
@@ -41,8 +42,8 @@ use {
   anyhow::{Context, Error, anyhow, bail, ensure},
   bip39::Mnemonic,
   bitcoin::{
-    Amount, Block, KnownHrp, Network, OutPoint, Psbt, Script, ScriptBuf, Sequence, SignedAmount,
-    Transaction, TxIn, TxOut, Txid, Witness,
+    AddressType, Amount, Block, KnownHrp, Network, OutPoint, Psbt, Script, ScriptBuf, Sequence,
+    SignedAmount, Transaction, TxIn, TxOut, Txid, Witness,
     address::{Address, NetworkUnchecked},
     blockdata::{
       constants::{DIFFCHANGE_INTERVAL, MAX_SCRIPT_ELEMENT_SIZE, SUBSIDY_HALVING_INTERVAL},
@@ -126,6 +127,7 @@ mod error;
 mod fee_rate;
 mod fund_raw_transaction;
 pub mod index;
+mod input_weight;
 mod inscriptions;
 mod into_u64;
 mod into_usize;
