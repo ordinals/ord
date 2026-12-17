@@ -193,6 +193,8 @@ pub struct FundRawTransactionOptions {
   fee_rate: Option<Amount>,
   #[serde(skip_serializing_if = "Option::is_none")]
   change_position: Option<u32>,
+  #[serde(default, rename = "input_weights")]
+  input_weights: Vec<JsonOutPoint>,
 }
 
 #[derive(Deserialize, Clone, PartialEq, Eq, Debug, Serialize)]

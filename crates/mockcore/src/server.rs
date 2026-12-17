@@ -379,6 +379,31 @@ impl Api for Server {
 
     let mut state = self.state();
 
+    for txin in &transaction.input {
+      let outpoint = txin.previous_output;
+
+      let script_pubkey = &state.transactions.get(&outpoint.txid).unwrap().output
+        [usize::try_from(outpoint.vout).unwrap()]
+      .script_pubkey;
+
+      let solvable = script_pubkey.is_p2tr()
+        || Address::from_script(script_pubkey, state.network)
+          .is_ok_and(|address| state.is_wallet_address(&address));
+
+      let has_weight = options
+        .input_weights
+        .iter()
+        .any(|input| input.txid == outpoint.txid && input.vout == outpoint.vout);
+
+      if !solvable && !has_weight {
+        return Err(jsonrpc_core::Error {
+          code: jsonrpc_core::ErrorCode::ServerError(-4),
+          message: format!("Not solvable pre-selected input {outpoint}"),
+          data: None,
+        });
+      }
+    }
+
     let output_value = transaction
       .output
       .iter()

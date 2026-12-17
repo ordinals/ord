@@ -132,35 +132,10 @@ impl Sweep {
 
     wallet.lock_non_cardinal_outputs()?;
 
-    let input_weights = {
-      let mut witness = Witness::new();
-
-      // public key
-      witness.push([0; 33]);
-
-      // signature
-      witness.push([0; 73]);
-
-      let input_weight = TxIn {
-        previous_output: OutPoint::null(),
-        script_sig: ScriptBuf::new(),
-        sequence: Sequence::ENABLE_RBF_NO_LOCKTIME,
-        witness,
-      }
-      .segwit_weight()
-      .to_wu()
-      .try_into()
-      .unwrap();
-
-      utxos
-        .iter()
-        .map(|output| fund_raw_transaction::InputWeight {
-          txid: output.outpoint.txid,
-          vout: output.outpoint.vout,
-          weight: input_weight,
-        })
-        .collect()
-    };
+    let input_weights = utxos
+      .iter()
+      .map(|output| InputWeight::p2wpkh(output.outpoint))
+      .collect();
 
     let tx = fund_raw_transaction(
       wallet.bitcoin_client(),

@@ -229,3 +229,63 @@ fn offers_can_be_submitted() {
     },
   );
 }
+
+#[test]
+fn seller_address_may_be_p2pkh() {
+  let core = mockcore::spawn();
+
+  let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
+
+  create_wallet(&core, &ord);
+
+  let (inscription, _) = inscribe(&core, &ord);
+
+  let address = "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2";
+
+  CommandBuilder::new(format!("wallet send --fee-rate 1 {address} {inscription}"))
+    .core(&core)
+    .ord(&ord)
+    .run_and_deserialize_output::<Send>();
+
+  core.mine_blocks(1);
+
+  let create = CommandBuilder::new(format!(
+    "wallet offer create --inscription {inscription} --amount 1btc --fee-rate 1",
+  ))
+  .core(&core)
+  .ord(&ord)
+  .run_and_deserialize_output::<Create>();
+
+  assert_eq!(create.seller_address, address.parse().unwrap());
+}
+
+#[test]
+fn seller_address_must_have_supported_type() {
+  let core = mockcore::spawn();
+
+  let ord = TestServer::spawn_with_server_args(&core, &[], &[]);
+
+  create_wallet(&core, &ord);
+
+  let (inscription, _) = inscribe(&core, &ord);
+
+  let address = "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy";
+
+  CommandBuilder::new(format!("wallet send --fee-rate 1 {address} {inscription}"))
+    .core(&core)
+    .ord(&ord)
+    .run_and_deserialize_output::<Send>();
+
+  core.mine_blocks(1);
+
+  CommandBuilder::new(format!(
+    "wallet offer create --inscription {inscription} --amount 1btc --fee-rate 1",
+  ))
+  .core(&core)
+  .ord(&ord)
+  .expected_stderr(format!(
+    "error: seller address `{address}` type p2sh is unsupported\n"
+  ))
+  .expected_exit_code(1)
+  .run_and_extract_stdout();
+}

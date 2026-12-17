@@ -47,6 +47,14 @@ impl Create {
       .unwrap()
       .require_network(wallet.chain().network())?;
 
+    let input_weights = match seller_address.address_type() {
+      Some(AddressType::P2pkh) => Some(vec![InputWeight::p2pkh(inscription.satpoint.outpoint)]),
+      Some(AddressType::P2tr) => None,
+      Some(AddressType::P2wpkh) => Some(vec![InputWeight::p2wpkh(inscription.satpoint.outpoint)]),
+      Some(other) => bail!("seller address `{seller_address}` type {other} is unsupported"),
+      None => bail!("seller address `{seller_address}` type is unknown"),
+    };
+
     let postage = Amount::from_sat(postage);
 
     let tx = Transaction {
@@ -72,7 +80,7 @@ impl Create {
 
     wallet.lock_non_cardinal_outputs()?;
 
-    let tx = fund_raw_transaction(wallet.bitcoin_client(), self.fee_rate, &tx, None)?;
+    let tx = fund_raw_transaction(wallet.bitcoin_client(), self.fee_rate, &tx, input_weights)?;
 
     let tx = consensus::encode::deserialize::<Transaction>(&tx)?;
 
