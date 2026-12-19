@@ -67,6 +67,17 @@ impl Chain {
     }
   }
 
+  pub(crate) fn subsidy_halving_interval(self) -> u32 {
+    match self {
+      Self::Mainnet | Self::Signet | Self::Testnet | Self::Testnet4 => SUBSIDY_HALVING_INTERVAL,
+      Self::Regtest => 150,
+    }
+  }
+
+  pub(crate) fn subsidy(self, height: Height) -> u64 {
+    Epoch(height.n() / self.subsidy_halving_interval()).subsidy()
+  }
+
   pub(crate) fn genesis_block(self) -> Block {
     bitcoin::blockdata::constants::genesis_block(self.network())
   }

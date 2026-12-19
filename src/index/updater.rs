@@ -506,6 +506,8 @@ impl Updater<'_> {
 
     let home_inscription_count = home_inscriptions.len()?;
 
+    let subsidy = self.index.settings.chain().subsidy(Height(self.height));
+
     let mut inscription_updater = InscriptionUpdater {
       blessed_inscription_count,
       collection_to_latest_child: &mut collection_to_latest_child,
@@ -520,7 +522,7 @@ impl Updater<'_> {
       latest_child_to_collection: &mut latest_child_to_collection,
       lost_sats,
       next_sequence_number,
-      reward: Height(self.height).subsidy(),
+      reward: subsidy,
       sat_to_sequence_number: &mut sat_to_sequence_number,
       sequence_number_to_children: &mut sequence_number_to_children,
       sequence_number_to_entry: &mut sequence_number_to_inscription_entry,
@@ -533,13 +535,10 @@ impl Updater<'_> {
     let mut coinbase_inputs = Vec::new();
     let mut lost_sat_ranges = Vec::new();
 
-    if self.index.index_sats {
-      let h = Height(self.height);
-      if h.subsidy() > 0 {
-        let start = h.starting_sat();
-        coinbase_inputs.extend(SatRange::store((start.n(), (start + h.subsidy()).n())));
-        self.sat_ranges_since_flush += 1;
-      }
+    if self.index.index_sats && subsidy > 0 {
+      let start = Height(self.height).starting_sat();
+      coinbase_inputs.extend(SatRange::store((start.n(), (start + subsidy).n())));
+      self.sat_ranges_since_flush += 1;
     }
 
     for (tx_offset, (tx, txid)) in block

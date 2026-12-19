@@ -91,7 +91,7 @@ impl InscriptionUpdater<'_, '_> {
     for (input_index, txin) in tx.input.iter().enumerate() {
       // skip subsidy since no inscriptions possible
       if txin.previous_output.is_null() {
-        total_input_value += Height(self.height).subsidy();
+        total_input_value += index.settings.chain().subsidy(Height(self.height));
         continue;
       }
 
