@@ -6363,6 +6363,35 @@ mod tests {
   }
 
   #[test]
+  fn inscribe_into_fee_after_regtest_halving() {
+    for context in Context::configurations() {
+      context.mine_blocks(149);
+
+      let txid = context.core.broadcast_tx(TransactionTemplate {
+        inputs: &[(149, 0, 0, Inscription::default().to_witness())],
+        fee: 50 * COIN_VALUE,
+        ..default()
+      });
+
+      let blocks = context.mine_blocks(1);
+
+      context.index.assert_inscription_location(
+        InscriptionId { txid, index: 0 },
+        SatPoint {
+          outpoint: OutPoint {
+            txid: blocks[0].txdata[0].compute_txid(),
+            vout: 0,
+          },
+          offset: 25 * COIN_VALUE,
+        },
+        Some(149 * 50 * COIN_VALUE),
+      );
+
+      assert_eq!(context.index.statistic(Statistic::LostSats), 0);
+    }
+  }
+
+  #[test]
   fn pre_jubilee_first_reinscription_after_cursed_inscription_is_blessed() {
     for context in Context::configurations() {
       context.mine_blocks(1);

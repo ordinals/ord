@@ -113,6 +113,21 @@ impl State {
     addresses
   }
 
+  pub(crate) fn subsidy(&self) -> u64 {
+    let interval = match self.network {
+      Network::Regtest => 150,
+      _ => 210_000,
+    };
+
+    let halvings = self.hashes.len() / interval;
+
+    if halvings < 64 {
+      (50 * COIN_VALUE) >> halvings
+    } else {
+      0
+    }
+  }
+
   #[track_caller]
   pub(crate) fn mine_block(&mut self, subsidy: u64) -> Block {
     let coinbase = Transaction {
