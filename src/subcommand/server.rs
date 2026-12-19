@@ -9519,30 +9519,11 @@ next
   fn offer_size_is_limited() {
     let server = TestServer::builder().server_flag("--accept-offers").build();
 
-    let psbt = base64_encode(
-      &Psbt {
-        unsigned_tx: Transaction {
-          version: Version(0),
-          lock_time: LockTime::ZERO,
-          input: Vec::new(),
-          output: vec![TxOut {
-            value: Amount::from_sat(1),
-            script_pubkey: ScriptBuf::builder()
-              .push_slice::<&PushBytes>(vec![0; 2 * MEBIBYTE].as_slice().try_into().unwrap())
-              .into_script(),
-          }],
-        },
-        version: 0,
-        xpub: BTreeMap::new(),
-        proprietary: BTreeMap::new(),
-        unknown: BTreeMap::new(),
-        inputs: Vec::new(),
-        outputs: vec![bitcoin::psbt::Output::default()],
-      }
-      .serialize(),
+    server.post(
+      "offer",
+      &" ".repeat(2 * MEBIBYTE + 1),
+      StatusCode::PAYLOAD_TOO_LARGE,
     );
-
-    server.post("offer", &psbt, StatusCode::PAYLOAD_TOO_LARGE);
   }
 
   #[test]
