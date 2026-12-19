@@ -204,6 +204,10 @@ impl Sat {
       return Err(ErrorKind::PeriodOffset.error(degree));
     }
 
+    if cycle_number > Epoch::FIRST_POST_SUBSIDY.0 / CYCLE_EPOCHS {
+      return Err(ErrorKind::CycleNumber.error(degree));
+    }
+
     let cycle_start_epoch = cycle_number * CYCLE_EPOCHS;
 
     const HALVING_INCREMENT: u32 = SUBSIDY_HALVING_INTERVAL % DIFFCHANGE_INTERVAL;
@@ -276,7 +280,7 @@ impl Sat {
       .parse::<f64>()
       .map_err(|source| ErrorKind::ParseFloat { source }.error(percentile))?;
 
-    if percentile < 0.0 {
+    if percentile.is_nan() || percentile < 0.0 {
       return Err(ErrorKind::Percentile.error(percentile_string));
     }
 
@@ -312,6 +316,7 @@ pub enum ErrorKind {
   NameCharacter,
   Percentile,
   BlockOffset,
+  CycleNumber,
   MissingPeriod,
   TrailingCharacters,
   MissingDegree,
@@ -341,6 +346,7 @@ impl Display for ErrorKind {
       Self::NameCharacter => write!(f, "invalid character in name"),
       Self::Percentile => write!(f, "invalid percentile"),
       Self::BlockOffset => write!(f, "invalid block offset"),
+      Self::CycleNumber => write!(f, "invalid cycle number"),
       Self::MissingPeriod => write!(f, "missing period"),
       Self::TrailingCharacters => write!(f, "trailing character"),
       Self::MissingDegree => write!(f, "missing degree symbol"),
@@ -679,6 +685,8 @@ mod tests {
   fn from_str_degree_invalid_cycle_number() {
     assert!(parse("5°0′0″0‴").is_ok());
     assert!(parse("6°0′0″0‴").is_err());
+    assert!(parse("3409°0′0″0‴").is_err());
+    assert!(parse("715827883°0′0″0‴").is_err());
   }
 
   #[test]
@@ -766,6 +774,7 @@ mod tests {
   fn from_percentile() {
     "-1%".parse::<Sat>().unwrap_err();
     "101%".parse::<Sat>().unwrap_err();
+    "NAN%".parse::<Sat>().unwrap_err();
   }
 
   #[test]
