@@ -368,7 +368,6 @@ mod tests {
         .unwrap()
         .array(3)
         .unwrap()
-
         // item 0
         .map(2)
         .unwrap()
@@ -384,7 +383,6 @@ mod tests {
         .unwrap()
         .str("bar")
         .unwrap()
-
         // item 1
         .map(2)
         .unwrap()
@@ -408,7 +406,6 @@ mod tests {
         .unwrap()
         .str("xyz")
         .unwrap()
-
         // item 2
         .map(1)
         .unwrap()
@@ -416,7 +413,6 @@ mod tests {
         .unwrap()
         .bytes(&inscription_id(2).value())
         .unwrap()
-
         // attributes
         .u8(1)
         .unwrap()
