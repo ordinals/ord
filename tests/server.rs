@@ -930,7 +930,7 @@ fn ctrl_c() {
 
   spawn.child.wait().unwrap();
 
-  CommandBuilder::new(format!(
+  let mut spawn = CommandBuilder::new(format!(
     "server --no-sync --address 127.0.0.1 --http-port {port}"
   ))
   .temp_dir(tempdir)
@@ -950,4 +950,7 @@ fn ctrl_c() {
 
     thread::sleep(Duration::from_millis(50));
   }
+
+  spawn.child.kill().unwrap();
+  spawn.child.wait().unwrap();
 }

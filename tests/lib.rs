@@ -30,7 +30,7 @@ use {
     collections::{BTreeMap, BTreeSet},
     ffi::{OsStr, OsString},
     fs,
-    io::{BufRead, BufReader, Write},
+    io::{self, BufRead, BufReader, Write},
     net::TcpListener,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -69,6 +69,7 @@ mod parse;
 mod runes;
 mod server;
 mod settings;
+mod stderr;
 mod subsidy;
 mod supply;
 mod traits;

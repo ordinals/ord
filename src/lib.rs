@@ -109,6 +109,9 @@ pub use self::{
   wallet::transaction_builder::{Target, TransactionBuilder},
 };
 
+#[macro_use]
+mod macros;
+
 #[cfg(test)]
 #[macro_use]
 mod test;
@@ -132,7 +135,6 @@ mod inscriptions;
 mod into_u64;
 mod into_usize;
 mod list;
-mod macros;
 mod object;
 mod option_ext;
 pub mod options;
