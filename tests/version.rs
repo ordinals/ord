@@ -19,6 +19,10 @@ fn minimum_supported_rust_version_is_consistent() {
 
   let version = env!("CARGO_PKG_RUST_VERSION");
 
+  case(
+    ".github/workflows/ci.yaml",
+    &format!("toolchain: {version}"),
+  );
   case("Dockerfile", &format!("FROM rust:{version}-bookworm"));
   case("README.md", &format!("`rustc` version {version} or later"));
 }
