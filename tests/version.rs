@@ -23,6 +23,8 @@ fn minimum_supported_rust_version_is_consistent() {
     ".github/workflows/ci.yaml",
     &format!("toolchain: {version}"),
   );
+
   case("Dockerfile", &format!("FROM rust:{version}-bookworm"));
+
   case("README.md", &format!("`rustc` version {version} or later"));
 }
