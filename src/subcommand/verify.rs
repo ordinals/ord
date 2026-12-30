@@ -1,7 +1,4 @@
-use {
-  super::*,
-  base64::{Engine, engine::general_purpose},
-};
+use super::*;
 
 #[derive(Debug, Parser)]
 #[clap(
@@ -38,13 +35,9 @@ impl Verify {
     };
 
     if let Some(witness) = self.witness {
-      let mut cursor = bitcoin::io::Cursor::new(general_purpose::STANDARD.decode(witness)?);
-      let witness = Witness::consensus_decode_from_finite_reader(&mut cursor)?;
-      bip322::verify_simple(&self.address.assume_checked(), message, witness)?;
+      bip322::verify_simple(&self.address.assume_checked(), message, &witness).into_result()?;
     } else if let Some(transaction) = self.transaction {
-      let mut cursor = bitcoin::io::Cursor::new(general_purpose::STANDARD.decode(transaction)?);
-      let transaction = Transaction::consensus_decode_from_finite_reader(&mut cursor)?;
-      bip322::verify_full(&self.address.assume_checked(), message, transaction)?;
+      bip322::verify_full(&self.address.assume_checked(), message, &transaction).into_result()?;
     } else {
       unreachable!();
     }
