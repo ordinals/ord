@@ -34,10 +34,18 @@ impl Verify {
       unreachable!()
     };
 
+    let address = self.address.assume_checked();
+
     if let Some(witness) = self.witness {
-      bip322::verify_simple(&self.address.assume_checked(), message, &witness).into_result()?;
+      bip322::Verifier::new()
+        .allow_full(false)
+        .allow_proof_of_funds(false)
+        .allow_legacy(false)
+        .allow_p2sh_simple(true)
+        .verify(&address, message, &witness)
+        .into_result()?;
     } else if let Some(transaction) = self.transaction {
-      bip322::verify_full(&self.address.assume_checked(), message, &transaction).into_result()?;
+      bip322::verify_full(&address, message, &transaction).into_result()?;
     } else {
       unreachable!();
     }

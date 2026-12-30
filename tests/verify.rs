@@ -68,3 +68,33 @@ fn verify_with_transaction() {
     );
   }
 }
+
+#[test]
+fn verify_p2sh_p2wpkh_witness() {
+  assert_eq!(
+    CommandBuilder::new([
+      "verify",
+      "--address",
+      "3HSVzEhCFuH9Z3wvoWTexy7BMVVp3PjS6f",
+      "--text",
+      "Hello World",
+      "--witness",
+      "AkgwRQIhAMd2wZSY3x0V9Kr/NClochoTXcgDaGl3OObOR17yx3QQAiBVWxqNSS+CKen7bmJTG6YfJjsggQ4Fa2RHKgBKrdQQ+gEhAxa5UDdQCHSQHfKQv14ybcYm1C9y6b12xAuukWzSnS+w",
+    ])
+    .run_and_extract_stdout(),
+    ""
+  );
+
+  CommandBuilder::new([
+    "verify",
+    "--address",
+    "3HSVzEhCFuH9Z3wvoWTexy7BMVVp3PjS6f",
+    "--text",
+    "Hello World - this should fail",
+    "--witness",
+    "AkgwRQIhAMd2wZSY3x0V9Kr/NClochoTXcgDaGl3OObOR17yx3QQAiBVWxqNSS+CKen7bmJTG6YfJjsggQ4Fa2RHKgBKrdQQ+gEhAxa5UDdQCHSQHfKQv14ybcYm1C9y6b12xAuukWzSnS+w",
+  ])
+  .expected_exit_code(1)
+  .stderr_regex("error: Invalid signature.*")
+  .run_and_extract_stdout();
+}
