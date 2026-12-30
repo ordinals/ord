@@ -59,7 +59,7 @@ impl Sign {
       unreachable!()
     };
 
-    let to_spend = bip322::create_to_spend(&address, message)?;
+    let to_spend = bip322::create_to_spend(&address, message);
 
     let to_sign = bip322::create_to_sign(&to_spend, None, bip322::LockParams::default())?;
 
